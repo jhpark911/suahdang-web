@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2D5016">
+<title>수아당 발주관리</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { font-family:'Apple SD Gothic Neo','Malgun Gothic',sans-serif; background:#F7F6F3; }
+  input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+  input[type=number]{-moz-appearance:textfield}
+  @keyframes fadeIn{from{opacity:0;transform:translate(-50%,-50%) scale(0.9)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+  @keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+<script type="text/babel">
+const { useState, useMemo, useCallback, useEffect, useRef } = React;
+
+const INITIAL_ITEMS = [
+  {id:1,cat:"김밥재료",name:"갈릭소스",unit:"팩",min:1,loc:"냉장1",order:1},
+  {id:2,cat:"김밥재료",name:"고추",unit:"파란봉지",min:1,loc:"냉장1",order:2},
+  {id:3,cat:"김밥재료",name:"광어필렛",unit:"팩",min:4,loc:"냉동1",order:3},
+  {id:4,cat:"김밥재료",name:"소분광어",unit:"봉지",min:16,loc:"냉장2",order:4},
+  {id:5,cat:"김밥재료",name:"김치",unit:"파란봉지",min:1,loc:"냉장1",order:5},
+  {id:6,cat:"김밥재료",name:"깻잎",unit:"박스",min:1,loc:"냉장1",order:6},
+  {id:7,cat:"김밥재료",name:"날치알",unit:"팩",min:2,loc:"냉동2",order:7},
+  {id:8,cat:"김밥재료",name:"닭가슴살",unit:"팩",min:1,loc:"김밥냉장",order:8},
+  {id:9,cat:"김밥재료",name:"당근",unit:"봉지",min:2,loc:"냉장1",order:9},
+  {id:10,cat:"김밥재료",name:"볶은당근",unit:"봉지",min:3,loc:"냉장2",order:10},
+  {id:11,cat:"김밥재료",name:"김밥단무지",unit:"팩",min:3,loc:"끌채",order:11},
+  {id:12,cat:"김밥재료",name:"마늘소스",unit:"봉지",min:1,loc:"김밥선반",order:12},
+  {id:13,cat:"김밥재료",name:"마늘후레이크",unit:"통",min:1,loc:"김밥선반",order:13},
+  {id:14,cat:"김밥재료",name:"마요네즈",unit:"팩",min:2,loc:"냉장3",order:14},
+  {id:15,cat:"김밥재료",name:"맛살",unit:"봉지",min:4,loc:"냉장2",order:15},
+  {id:16,cat:"김밥재료",name:"메밀면",unit:"봉지",min:1,loc:"냉장2",order:16},
+  {id:17,cat:"김밥재료",name:"멸치",unit:"봉지",min:1,loc:"냉장2",order:17},
+  {id:18,cat:"김밥재료",name:"바질",unit:"병",min:1,loc:"끌채",order:18},
+  {id:19,cat:"김밥재료",name:"버섯",unit:"봉지",min:1,loc:"냉장2",order:19},
+  {id:20,cat:"김밥재료",name:"베이컨",unit:"봉지",min:1,loc:"김밥냉장",order:20},
+  {id:21,cat:"김밥재료",name:"불갈비",unit:"봉지",min:1,loc:"냉장2",order:21},
+  {id:22,cat:"김밥재료",name:"삼겹",unit:"봉지",min:2,loc:"냉장2",order:22},
+  {id:23,cat:"김밥재료",name:"상추",unit:"파란봉지",min:0.5,loc:"냉장1",order:23},
+  {id:24,cat:"김밥재료",name:"새우",unit:"봉지",min:1,loc:"냉동2",order:24},
+  {id:25,cat:"김밥재료",name:"소고기",unit:"봉지",min:1,loc:"냉장2",order:25},
+  {id:26,cat:"김밥재료",name:"쌈장",unit:"봉지",min:1,loc:"냉장2",order:26},
+  {id:27,cat:"김밥재료",name:"양상추",unit:"개",min:2,loc:"냉장1",order:27},
+  {id:28,cat:"김밥재료",name:"양파",unit:"개",min:3,loc:"냉장1",order:28},
+  {id:29,cat:"김밥재료",name:"양파후레이크",unit:"팩",min:1,loc:"김밥선반",order:29},
+  {id:30,cat:"김밥재료",name:"연어필렛",unit:"팩",min:4,loc:"냉동2",order:30},
+  {id:31,cat:"김밥재료",name:"소분연어",unit:"개",min:10,loc:"김밥냉장",order:31},
+  {id:32,cat:"김밥재료",name:"오이",unit:"개",min:6,loc:"냉장2",order:32},
+  {id:33,cat:"김밥재료",name:"오이슬라이스",unit:"봉지",min:2,loc:"냉장1",order:33},
+  {id:34,cat:"김밥재료",name:"와사비",unit:"봉지",min:2,loc:"냉장2",order:34},
+  {id:35,cat:"김밥재료",name:"우엉",unit:"봉지",min:4,loc:"냉장2",order:35},
+  {id:36,cat:"김밥재료",name:"육회필렛",unit:"팩",min:4,loc:"냉동2",order:36},
+  {id:37,cat:"김밥재료",name:"소분육회",unit:"개",min:10,loc:"김밥냉장",order:37},
+  {id:38,cat:"김밥재료",name:"유부",unit:"봉지",min:2,loc:"냉장2",order:38},
+  {id:39,cat:"김밥재료",name:"조미유부",unit:"개",min:7,loc:"냉동1",order:39},
+  {id:40,cat:"김밥재료",name:"진미",unit:"파란봉지",min:1,loc:"냉장2",order:40},
+  {id:41,cat:"김밥재료",name:"참치",unit:"봉지",min:3,loc:"냉장2",order:41},
+  {id:42,cat:"김밥재료",name:"초장소스",unit:"봉지",min:1,loc:"냉장2",order:42},
+  {id:43,cat:"김밥재료",name:"치즈",unit:"박스",min:1,loc:"냉장1",order:43},
+  {id:44,cat:"김밥재료",name:"케이준소스",unit:"봉지",min:2,loc:"냉장2",order:44},
+  {id:45,cat:"김밥재료",name:"크래미",unit:"팩",min:3,loc:"냉동2",order:45},
+  {id:46,cat:"김밥재료",name:"트러플소스",unit:"봉지",min:2,loc:"냉장2",order:46},
+  {id:47,cat:"김밥재료",name:"파채",unit:"봉지",min:1,loc:"냉장2",order:47},
+  {id:48,cat:"김밥재료",name:"할라피뇨",unit:"캔",min:1,loc:"김밥냉장",order:48},
+  {id:49,cat:"김밥재료",name:"햄",unit:"봉지",min:3,loc:"냉장2",order:49},
+  {id:50,cat:"김밥재료",name:"밥양념",unit:"바트",min:1,loc:"냉장2",order:50},
+  {id:51,cat:"사이드재료",name:"검은깨",unit:"통",min:1,loc:"사이드선반",order:1},
+  {id:52,cat:"사이드재료",name:"콩단백면",unit:"개",min:10,loc:"냉장2",order:2},
+  {id:53,cat:"사이드재료",name:"떡볶이가루",unit:"파란봉지",min:1,loc:"사이드선반",order:3},
+  {id:54,cat:"사이드재료",name:"떡볶이떡",unit:"봉지",min:2,loc:"냉장1",order:4},
+  {id:55,cat:"사이드재료",name:"라이스페이퍼",unit:"봉지",min:3,loc:"바닥",order:5},
+  {id:56,cat:"사이드재료",name:"모짜렐라치즈",unit:"개",min:6,loc:"냉동2",order:6},
+  {id:57,cat:"사이드재료",name:"무쌈",unit:"팩",min:1,loc:"바닥",order:7},
+  {id:58,cat:"사이드재료",name:"무절임",unit:"봉지",min:1,loc:"사이드냉장",order:8},
+  {id:59,cat:"사이드재료",name:"문어",unit:"봉지",min:1,loc:"냉동2",order:9},
+  {id:60,cat:"사이드재료",name:"사각어묵",unit:"봉지",min:1,loc:"냉장1",order:10},
+  {id:61,cat:"사이드재료",name:"삶은계란",unit:"개",min:6,loc:"사이드냉장",order:11},
+  {id:62,cat:"사이드재료",name:"소분어묵",unit:"봉지",min:15,loc:"냉동2",order:12},
+  {id:63,cat:"사이드재료",name:"식초",unit:"통",min:1,loc:"사이드선반",order:13},
+  {id:64,cat:"사이드재료",name:"아보카도",unit:"팩",min:4,loc:"냉동2",order:14},
+  {id:65,cat:"사이드재료",name:"어묵탕가루",unit:"봉지",min:2,loc:"사이드선반",order:15},
+  {id:66,cat:"사이드재료",name:"두부김치소",unit:"봉지",min:3,loc:"냉장2",order:16},
+  {id:67,cat:"사이드재료",name:"파프리카",unit:"개",min:4,loc:"냉장1",order:17},
+  {id:68,cat:"사이드재료",name:"당근",unit:"봉지",min:1,loc:"냉장1",order:18},
+  {id:69,cat:"사이드재료",name:"땅콩소스",unit:"바트",min:1,loc:"냉장2",order:19},
+  {id:70,cat:"사이드재료",name:"칠리소스",unit:"팩",min:1,loc:"바닥",order:20},
+  {id:71,cat:"사이드재료",name:"소금",unit:"락",min:1,loc:"사이드선반",order:21},
+  {id:72,cat:"사이드재료",name:"참기름",unit:"통",min:3,loc:"사이드선반",order:22},
+  {id:73,cat:"사이드재료",name:"냉면식초",unit:"통",min:1,loc:"사이드선반",order:23},
+  {id:74,cat:"사이드재료",name:"초밥초",unit:"통",min:1,loc:"사이드선반",order:24},
+  {id:75,cat:"사이드재료",name:"냉면가루",unit:"봉지",min:1,loc:"사이드선반",order:25},
+  {id:76,cat:"음료재료",name:"디카페인원액",unit:"봉지",min:1,loc:"냉장3",order:1},
+  {id:77,cat:"음료재료",name:"레몬에이드원액",unit:"통",min:1,loc:"냉장3",order:2},
+  {id:78,cat:"음료재료",name:"레몬칩",unit:"봉지",min:1,loc:"카페",order:3},
+  {id:79,cat:"음료재료",name:"밀크티원액",unit:"통",min:1,loc:"냉장3",order:4},
+  {id:80,cat:"음료재료",name:"스페셜티원액",unit:"봉지",min:1,loc:"냉장3",order:5},
+  {id:81,cat:"음료재료",name:"아메리카노원액",unit:"봉지",min:2,loc:"냉장3",order:6},
+  {id:82,cat:"음료재료",name:"아이스티가루",unit:"캔",min:2,loc:"카페",order:7},
+  {id:83,cat:"음료재료",name:"연유",unit:"팩",min:1,loc:"냉장3",order:8},
+  {id:84,cat:"음료재료",name:"오렌지에이드원액",unit:"통",min:1,loc:"냉장3",order:9},
+  {id:85,cat:"음료재료",name:"오렌지칩",unit:"봉지",min:1,loc:"카페",order:10},
+  {id:86,cat:"음료재료",name:"우유",unit:"곽",min:4,loc:"냉장3",order:11},
+  {id:87,cat:"음료재료",name:"초코가루",unit:"봉지",min:1,loc:"카페",order:12},
+  {id:88,cat:"음료재료",name:"코코넛가루",unit:"봉지",min:1,loc:"카페",order:13},
+  {id:89,cat:"음료재료",name:"코코넛원액",unit:"통",min:1,loc:"냉장3",order:14},
+  {id:90,cat:"음료재료",name:"탄산수",unit:"박스",min:1,loc:"카페",order:15},
+  {id:91,cat:"음료재료",name:"허쉬",unit:"개",min:0,loc:"카페",order:16},
+  {id:92,cat:"음료재료",name:"바닐라빈",unit:"봉지",min:1,loc:"냉장3",order:17},
+  {id:93,cat:"공산품",name:"갈색행주",unit:"개",min:5,loc:"커팅선반",order:1},
+  {id:94,cat:"공산품",name:"나무젓가락",unit:"박스",min:0.5,loc:"바닥",order:2},
+  {id:95,cat:"공산품",name:"네임팬",unit:"개",min:1,loc:"커팅선반",order:3},
+  {id:96,cat:"공산품",name:"냅킨",unit:"박스",min:0.5,loc:"서랍1",order:4},
+  {id:97,cat:"공산품",name:"니트럴장갑대",unit:"박스",min:2,loc:"서랍3",order:5},
+  {id:98,cat:"공산품",name:"니트럴장갑소",unit:"박스",min:1,loc:"서랍3",order:6},
+  {id:99,cat:"공산품",name:"단무지용기",unit:"개",min:0,loc:"냉장위",order:7},
+  {id:100,cat:"공산품",name:"대나뭇잎",unit:"팩",min:2,loc:"냉장3",order:8},
+  {id:101,cat:"공산품",name:"떡볶이용기",unit:"봉",min:1,loc:"바닥",order:9},
+  {id:102,cat:"공산품",name:"떡볶이용기뚜껑",unit:"봉",min:1,loc:"바닥",order:10},
+  {id:103,cat:"공산품",name:"목장갑",unit:"PR",min:5,loc:"커팅선반",order:11},
+  {id:104,cat:"공산품",name:"물티슈",unit:"박스",min:0.5,loc:"카페",order:12},
+  {id:105,cat:"공산품",name:"보틀",unit:"박스",min:1,loc:"카페",order:13},
+  {id:106,cat:"공산품",name:"보틀뚜껑",unit:"박스",min:1,loc:"카페",order:14},
+  {id:107,cat:"공산품",name:"볼펜",unit:"개",min:1,loc:"커팅선반",order:15},
+  {id:108,cat:"공산품",name:"비비기장갑",unit:"PR",min:0,loc:"사이드선반",order:16},
+  {id:109,cat:"공산품",name:"비닐소",unit:"팩",min:1,loc:"사이드선반",order:17},
+  {id:110,cat:"공산품",name:"비닐중",unit:"봉",min:2,loc:"김밥선반",order:18},
+  {id:111,cat:"공산품",name:"비닐집개",unit:"개",min:6,loc:"냉장3",order:19},
+  {id:112,cat:"공산품",name:"빨대",unit:"박스",min:1,loc:"카페",order:20},
+  {id:113,cat:"공산품",name:"사각용기대",unit:"봉",min:8,loc:"바닥",order:21},
+  {id:114,cat:"공산품",name:"사각용기대뚜껑",unit:"봉",min:8,loc:"바닥",order:22},
+  {id:115,cat:"공산품",name:"사각용기미니",unit:"봉",min:1,loc:"바닥",order:23},
+  {id:116,cat:"공산품",name:"사각용기미니뚜껑",unit:"봉",min:1,loc:"바닥",order:24},
+  {id:117,cat:"공산품",name:"사각용기소",unit:"봉",min:1,loc:"바닥",order:25},
+  {id:118,cat:"공산품",name:"사각용기소뚜껑",unit:"봉",min:1,loc:"바닥",order:26},
+  {id:119,cat:"공산품",name:"수성마카",unit:"개",min:1,loc:"커팅선반",order:27},
+  {id:120,cat:"공산품",name:"식용꽃",unit:"팩",min:0,loc:"냉장3",order:28},
+  {id:121,cat:"공산품",name:"영수증용지",unit:"봉",min:2,loc:"바닥",order:29},
+  {id:122,cat:"공산품",name:"원형용기",unit:"봉",min:1,loc:"냉장위",order:30},
+  {id:123,cat:"공산품",name:"원형용기뚜껑",unit:"봉",min:1,loc:"냉장위",order:31},
+  {id:124,cat:"공산품",name:"일회용숟가락",unit:"박스",min:1,loc:"바닥",order:32},
+  {id:125,cat:"공산품",name:"종이컵소",unit:"봉",min:2,loc:"선반3",order:33},
+  {id:126,cat:"공산품",name:"종이컵대",unit:"봉",min:1,loc:"카페",order:34},
+  {id:127,cat:"공산품",name:"크린콜",unit:"통",min:2,loc:"싱크대",order:35},
+  {id:128,cat:"공산품",name:"테이프",unit:"개",min:1,loc:"커팅선반",order:36},
+  {id:129,cat:"공산품",name:"포장단무지",unit:"팩",min:4,loc:"끌채",order:37},
+  {id:130,cat:"공산품",name:"포장비닐대",unit:"박스",min:0.5,loc:"바닥",order:38},
+  {id:131,cat:"공산품",name:"포장비닐소",unit:"박스",min:0.5,loc:"바닥",order:39},
+  {id:132,cat:"공산품",name:"플라스틱음료",unit:"박스",min:1,loc:"냉장위",order:40},
+  {id:133,cat:"공산품",name:"플라스틱음료뚜껑",unit:"봉",min:1,loc:"카페",order:41},
+  {id:134,cat:"공산품",name:"해동지",unit:"박스",min:0.5,loc:"사이드선반",order:42},
+  {id:135,cat:"공산품",name:"허브",unit:"팩",min:0,loc:"냉장3",order:43},
+  {id:136,cat:"공산품",name:"흰색행주",unit:"개",min:3,loc:"커팅선반",order:44},
+  {id:137,cat:"공산품",name:"1구소스통",unit:"박스",min:1,loc:"냉장위",order:45},
+  {id:138,cat:"공산품",name:"1구소스통뚜껑",unit:"박스",min:1,loc:"냉장위",order:46},
+  {id:139,cat:"공산품",name:"2구소스통",unit:"박스",min:1,loc:"바닥",order:47},
+  {id:140,cat:"공산품",name:"2구소스통뚜껑",unit:"박스",min:1,loc:"바닥",order:48},
+];
+
+const TABS = [
+  { key: "김밥재료", label: "김밥재료", icon: "🍙" },
+  { key: "사이드재료", label: "사이드", icon: "🥘" },
+  { key: "음료재료", label: "음료", icon: "☕" },
+  { key: "공산품", label: "공산품", icon: "📦" },
+  { key: "최종발주", label: "발주서", icon: "📋" },
+];
+
+const C = {
+  bg: "#F7F6F3", card: "#FFFFFF", primary: "#2D5016", primaryLight: "#E8F0E0",
+  primaryMid: "#4A7C28", accent: "#D4763A",
+  text: "#1A1A1A", textSub: "#6B6B6B", border: "#E5E2DC",
+  danger: "#C53030", inputBg: "#FAFAF8",
+};
+
+const SK = "suahdang_v2";
+const HK = "suahdang_history";
+function load(k) { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : null; } catch { return null; } }
+function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+
+function App() {
+  const sv = useRef(load(SK));
+  const [items, setItems] = useState(sv.current?.items || INITIAL_ITEMS);
+  const [currentQty, setCurrentQty] = useState(sv.current?.currentQty || {});
+  const [orderQty, setOrderQty] = useState(sv.current?.orderQty || {});
+  const [starred, setStarred] = useState(sv.current?.starred || {});
+  const [activeTab, setActiveTab] = useState("김밥재료");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [editingItem, setEditingItem] = useState(null);
+  const [addingNew, setAddingNew] = useState(false);
+  const [newItemCat, setNewItemCat] = useState("김밥재료");
+  const [copied, setCopied] = useState(false);
+  const [searchText, setSearchText] = useState("");
+  const [reorderMode, setReorderMode] = useState(false);
+  const [reorderCat, setReorderCat] = useState("김밥재료");
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [history, setHistory] = useState(() => load(HK) || []);
+
+  useEffect(() => {
+    const t = setTimeout(() => save(SK, { items, currentQty, orderQty, starred }), 300);
+    return () => clearTimeout(t);
+  }, [items, currentQty, orderQty, starred]);
+
+  const handleCQ = useCallback((id, v) => setCurrentQty((p) => ({ ...p, [id]: v })), []);
+  const handleOQ = useCallback((id, v) => setOrderQty((p) => ({ ...p, [id]: v })), []);
+  const toggleStar = useCallback((id) => setStarred((p) => ({ ...p, [id]: !p[id] })), []);
+
+  const getNeeded = (item) => {
+    const cur = parseFloat(currentQty[item.id]);
+    if (isNaN(cur)) return "";
+    return Math.max(0, item.min - cur);
+  };
+
+  const filteredItems = useMemo(() => {
+    if (activeTab === "최종발주") return [];
+    let list = items.filter((i) => i.cat === activeTab);
+    if (searchText) {
+      const q = searchText.toLowerCase();
+      list = list.filter((i) => i.name.toLowerCase().includes(q) || i.loc.toLowerCase().includes(q));
+    }
+    list.sort((a, b) => {
+      const sa = starred[a.id] ? 0 : 1, sb = starred[b.id] ? 0 : 1;
+      if (sa !== sb) return sa - sb;
+      return (a.order || 0) - (b.order || 0);
+    });
+    return list;
+  }, [items, activeTab, starred, searchText]);
+
+  const orderItems = useMemo(() => items.filter((i) => { const q = parseFloat(orderQty[i.id]); return !isNaN(q) && q > 0; }), [items, orderQty]);
+  const todayStr = useMemo(() => { const d = new Date(); return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`; }, []);
+  const orderText = useMemo(() => {
+    if (!orderItems.length) return "";
+    return `${todayStr} 발주수량\n` + orderItems.map((i) => `${i.name} ${orderQty[i.id]}`).join("\n");
+  }, [orderItems, orderQty, todayStr]);
+
+  const doCopy = async (text) => {
+    try { await navigator.clipboard.writeText(text); } catch {
+      const ta = document.createElement("textarea"); ta.value = text;
+      document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta);
+    }
+    setCopied(true); setTimeout(() => setCopied(false), 2000);
+  };
+
+  const confirmOrder = () => {
+    if (!orderItems.length) return;
+    const rec = { date: new Date().toISOString(), dateStr: todayStr, text: orderText, items: orderItems.map((i) => ({ name: i.name, qty: orderQty[i.id], unit: i.unit })) };
+    const nh = [rec, ...history].slice(0, 60);
+    setHistory(nh); save(HK, nh);
+    doCopy(orderText);
+  };
+
+  const deleteItem = (id) => setItems((p) => p.filter((i) => i.id !== id));
+  const saveEdit = (u) => { setItems((p) => p.map((i) => i.id === u.id ? u : i)); setEditingItem(null); };
+  const addItem = (item) => {
+    const maxId = Math.max(...items.map((i) => i.id), 0);
+    const catItems = items.filter((i) => i.cat === item.cat);
+    const maxOrd = catItems.length ? Math.max(...catItems.map((i) => i.order || 0)) : 0;
+    setItems((p) => [...p, { ...item, id: maxId + 1, order: maxOrd + 1 }]);
+    setAddingNew(false);
+  };
+  const resetDay = () => { if (confirm("오늘 입력한 현재수량과 발주수량을 모두 초기화할까요?")) { setCurrentQty({}); setOrderQty({}); } };
+
+  const moveItem = (id, dir) => {
+    setItems((prev) => {
+      const cat = prev.filter((i) => i.cat === reorderCat).sort((a, b) => (a.order||0) - (b.order||0));
+      const idx = cat.findIndex((i) => i.id === id);
+      const ti = idx + dir;
+      if (ti < 0 || ti >= cat.length) return prev;
+      const n = [...prev];
+      const a = n.find((i) => i.id === cat[idx].id), b = n.find((i) => i.id === cat[ti].id);
+      const tmp = a.order; a.order = b.order; b.order = tmp;
+      return [...n];
+    });
+  };
+
+  return (
+    <div style={{ background: C.bg, minHeight: "100vh", maxWidth: 500, margin: "0 auto", fontFamily: "'Apple SD Gothic Neo','Malgun Gothic',sans-serif", position: "relative", paddingBottom: 80 }}>
+      {/* Header */}
+      <div style={{ background: `linear-gradient(135deg, ${C.primary}, ${C.primaryMid})`, padding: "20px 20px 16px", color: "#fff" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div>
+            <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, letterSpacing: -0.5 }}>수아당 발주관리</h1>
+            <p style={{ margin: "4px 0 0", fontSize: 13, opacity: 0.8 }}>{todayStr} · 자동저장 ✓</p>
+          </div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button onClick={() => setHistoryOpen(true)} style={{ ...bi, background: "rgba(255,255,255,0.15)" }}>📜</button>
+            <button onClick={resetDay} style={{ ...bi, background: "rgba(255,255,255,0.15)" }}>🔄</button>
+            <button onClick={() => setSettingsOpen(true)} style={{ ...bi, background: "rgba(255,255,255,0.15)" }}>⚙️</button>
+          </div>
+        </div>
+        {activeTab !== "최종발주" && (
+          <div style={{ marginTop: 12, position: "relative" }}>
+            <input value={searchText} onChange={(e) => setSearchText(e.target.value)} placeholder="물품명 또는 저장위치 검색..."
+              style={{ width: "100%", padding: "10px 14px 10px 36px", borderRadius: 10, border: "none", fontSize: 14, background: "rgba(255,255,255,0.2)", color: "#fff", outline: "none", boxSizing: "border-box" }} />
+            <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 16, opacity: 0.7 }}>🔍</span>
+          </div>
+        )}
+      </div>
+
+      <div style={{ padding: "12px 16px" }}>
+        {activeTab !== "최종발주" ? (
+          <>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+              <span style={{ fontSize: 13, color: C.textSub }}>총 {filteredItems.length}개</span>
+              <div style={{ display: "flex", gap: 10 }}>
+                <button onClick={() => { setReorderCat(activeTab); setReorderMode(true); }} style={linkBtn}>↕ 순서변경</button>
+                <button onClick={() => { setNewItemCat(activeTab); setAddingNew(true); }} style={{ ...linkBtn, color: C.primary }}>+ 추가</button>
+              </div>
+            </div>
+            <div style={hr}>
+              <div style={{ width: 28 }}></div>
+              <div style={{ flex: 1.5, fontWeight: 700 }}>물품명</div>
+              <div style={{ flex: 1, textAlign: "center" }}>최소</div>
+              <div style={{ flex: 1, textAlign: "center" }}>현재</div>
+              <div style={{ flex: 1, textAlign: "center" }}>부족</div>
+              <div style={{ flex: 1, textAlign: "center" }}>발주</div>
+            </div>
+            {filteredItems.map((item) => {
+              const needed = getNeeded(item);
+              const cv = currentQty[item.id] ?? "", ov = orderQty[item.id] ?? "";
+              const short = typeof needed === "number" && needed > 0;
+              return (
+                <div key={item.id} style={{ ...ir, borderLeft: short ? `3px solid ${C.accent}` : "3px solid transparent" }}>
+                  <button onClick={() => toggleStar(item.id)} style={{ width: 28, background: "none", border: "none", cursor: "pointer", padding: 0, fontSize: 16 }}>
+                    {starred[item.id] ? "⭐" : "☆"}
+                  </button>
+                  <div style={{ flex: 1.5, minWidth: 0 }}>
+                    <div style={{ fontSize: 14, fontWeight: 600, color: C.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{item.name}</div>
+                    <div style={{ fontSize: 11, color: C.textSub, marginTop: 1 }}>📍{item.loc} · {item.unit}</div>
+                  </div>
+                  <div style={{ flex: 1, textAlign: "center", fontSize: 13, color: C.textSub }}>{item.min}</div>
+                  <div style={{ flex: 1, display: "flex", justifyContent: "center" }}>
+                    <input type="number" inputMode="decimal" value={cv} onChange={(e) => handleCQ(item.id, e.target.value)} style={ni} placeholder="-" />
+                  </div>
+                  <div style={{ flex: 1, textAlign: "center", fontSize: 13, fontWeight: short ? 700 : 400, color: short ? C.accent : C.textSub }}>
+                    {needed === "" ? "-" : needed === 0 ? "✓" : needed}
+                  </div>
+                  <div style={{ flex: 1, display: "flex", justifyContent: "center" }}>
+                    <input type="number" inputMode="decimal" value={ov} onChange={(e) => handleOQ(item.id, e.target.value)}
+                      style={{ ...ni, background: ov ? C.primaryLight : C.inputBg, borderColor: ov ? C.primaryMid : C.border }} placeholder="-" />
+                  </div>
+                </div>
+              );
+            })}
+            {!filteredItems.length && <div style={{ textAlign: "center", padding: 40, color: C.textSub, fontSize: 14 }}>{searchText ? "검색 결과 없음" : "품목 없음"}</div>}
+          </>
+        ) : (
+          <div>
+            <div style={{ background: C.card, borderRadius: 14, padding: 20, border: `1px solid ${C.border}`, marginTop: 4 }}>
+              <h2 style={{ margin: "0 0 4px", fontSize: 18, fontWeight: 800, color: C.primary }}>📋 {todayStr} 발주 목록</h2>
+              <p style={{ margin: "0 0 16px", fontSize: 13, color: C.textSub }}>발주 요청 수량이 입력된 품목만 표시</p>
+              {!orderItems.length ? (
+                <div style={{ textAlign: "center", padding: "30px 0", color: C.textSub }}>
+                  <div style={{ fontSize: 40, marginBottom: 8 }}>📭</div>
+                  <div style={{ fontSize: 14 }}>발주 수량이 입력된 품목이 없습니다</div>
+                </div>
+              ) : (
+                <>
+                  <div style={{ background: C.inputBg, borderRadius: 10, padding: 16, fontFamily: "monospace", fontSize: 14, lineHeight: 1.8, whiteSpace: "pre-wrap", color: C.text, border: `1px solid ${C.border}` }}>{orderText}</div>
+                  <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
+                    <button onClick={() => doCopy(orderText)} style={{ flex: 1, padding: "14px 0", background: C.card, color: C.primary, border: `2px solid ${C.primary}`, borderRadius: 10, fontSize: 15, fontWeight: 700, cursor: "pointer" }}>📋 복사만</button>
+                    <button onClick={confirmOrder} style={{ flex: 1, padding: "14px 0", background: C.primary, color: "#fff", border: "none", borderRadius: 10, fontSize: 15, fontWeight: 700, cursor: "pointer" }}>✅ 확정+복사</button>
+                  </div>
+                  <p style={{ fontSize: 11, color: C.textSub, textAlign: "center", marginTop: 10 }}>"확정+복사" → 내역 저장 + 텍스트 복사</p>
+                </>
+              )}
+            </div>
+            {orderItems.length > 0 && (
+              <div style={{ marginTop: 16 }}>
+                <h3 style={{ fontSize: 14, fontWeight: 700, color: C.textSub, margin: "0 0 8px" }}>카테고리별 요약</h3>
+                {["김밥재료","사이드재료","음료재료","공산품"].map((cat) => {
+                  const ci = orderItems.filter((i) => i.cat === cat);
+                  if (!ci.length) return null;
+                  return (
+                    <div key={cat} style={{ background: C.card, borderRadius: 10, padding: "10px 14px", marginBottom: 8, border: `1px solid ${C.border}` }}>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: C.primary, marginBottom: 4 }}>{cat} ({ci.length}건)</div>
+                      {ci.map((i) => (
+                        <div key={i.id} style={{ fontSize: 13, color: C.text, padding: "2px 0", display: "flex", justifyContent: "space-between" }}>
+                          <span>{i.name}</span><span style={{ fontWeight: 600, color: C.accent }}>{orderQty[i.id]}</span>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Tab bar */}
+      <div style={{ position: "fixed", bottom: 0, left: "50%", transform: "translateX(-50%)", width: "100%", maxWidth: 500, background: C.card, borderTop: `1px solid ${C.border}`, display: "flex", zIndex: 100, boxShadow: "0 -2px 12px rgba(0,0,0,0.06)", paddingBottom: "env(safe-area-inset-bottom, 0px)" }}>
+        {TABS.map((tab) => {
+          const act = activeTab === tab.key;
+          const cnt = tab.key === "최종발주" ? orderItems.length : 0;
+          return (
+            <button key={tab.key} onClick={() => { setActiveTab(tab.key); setSearchText(""); }}
+              style={{ flex: 1, padding: "10px 0 12px", background: "none", border: "none", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 2, position: "relative" }}>
+              <div style={{ width: 44, height: 32, borderRadius: 16, display: "flex", alignItems: "center", justifyContent: "center", background: act ? C.primaryLight : "transparent", transition: "background 0.2s", position: "relative" }}>
+                <span style={{ fontSize: 20 }}>{tab.icon}</span>
+                {cnt > 0 && <div style={{ position: "absolute", top: -2, right: -6, background: C.accent, color: "#fff", fontSize: 10, fontWeight: 700, borderRadius: 10, padding: "1px 6px", minWidth: 16, textAlign: "center" }}>{cnt}</div>}
+              </div>
+              <span style={{ fontSize: 11, fontWeight: act ? 800 : 500, color: act ? C.primary : C.textSub }}>{tab.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Reorder modal */}
+      {reorderMode && (
+        <Modal onClose={() => setReorderMode(false)} title={`↕️ ${reorderCat} 순서 변경`}>
+          <p style={{ fontSize: 13, color: C.textSub, margin: "0 0 12px" }}>▲▼ 버튼으로 순서를 이동하세요</p>
+          <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+            {["김밥재료","사이드재료","음료재료","공산품"].map((c) => (
+              <button key={c} onClick={() => setReorderCat(c)}
+                style={{ flex: 1, padding: "8px 4px", borderRadius: 8, border: reorderCat===c ? `2px solid ${C.primary}` : `1px solid ${C.border}`, background: reorderCat===c ? C.primaryLight : C.card, fontSize: 12, fontWeight: 600, cursor: "pointer", color: reorderCat===c ? C.primary : C.textSub }}>
+                {c.replace("재료","")}
+              </button>
+            ))}
+          </div>
+          <div style={{ maxHeight: "50vh", overflowY: "auto" }}>
+            {items.filter((i) => i.cat === reorderCat).sort((a,b) => (a.order||0)-(b.order||0)).map((item, idx, arr) => (
+              <div key={item.id} style={{ display: "flex", alignItems: "center", padding: "8px 4px", borderBottom: `1px solid ${C.border}`, gap: 8 }}>
+                <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                  <button onClick={() => moveItem(item.id, -1)} disabled={idx===0} style={{ ...ab, opacity: idx===0?0.2:1 }}>▲</button>
+                  <button onClick={() => moveItem(item.id, 1)} disabled={idx===arr.length-1} style={{ ...ab, opacity: idx===arr.length-1?0.2:1 }}>▼</button>
+                </div>
+                <span style={{ fontSize: 12, color: C.textSub, width: 24, textAlign: "center" }}>{idx+1}</span>
+                <span style={{ fontSize: 14, fontWeight: 600, flex: 1 }}>{item.name}</span>
+                <span style={{ fontSize: 12, color: C.textSub }}>{item.min}{item.unit}</span>
+              </div>
+            ))}
+          </div>
+          <button onClick={() => setReorderMode(false)} style={{ ...pb, width: "100%", marginTop: 12 }}>완료</button>
+        </Modal>
+      )}
+
+      {settingsOpen && (
+        <Modal onClose={() => setSettingsOpen(false)} title="⚙️ 품목 관리">
+          <p style={{ fontSize: 13, color: C.textSub, margin: "0 0 12px" }}>품목 터치→수정 / 🗑→삭제</p>
+          {["김밥재료","사이드재료","음료재료","공산품"].map((cat) => (
+            <div key={cat} style={{ marginBottom: 16 }}>
+              <div style={{ fontSize: 14, fontWeight: 700, color: C.primary, marginBottom: 6, padding: "4px 0", borderBottom: `2px solid ${C.primaryLight}` }}>{cat}</div>
+              {items.filter((i) => i.cat===cat).sort((a,b)=>(a.order||0)-(b.order||0)).map((item) => (
+                <div key={item.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 4px", borderBottom: `1px solid ${C.border}` }}>
+                  <div onClick={() => setEditingItem({...item})} style={{ cursor: "pointer", flex: 1 }}>
+                    <span style={{ fontSize: 14, fontWeight: 600 }}>{item.name}</span>
+                    <span style={{ fontSize: 12, color: C.textSub, marginLeft: 6 }}>{item.min}{item.unit} · 📍{item.loc}</span>
+                  </div>
+                  <button onClick={() => { if(confirm(`'${item.name}' 삭제?`)) deleteItem(item.id); }} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 16, color: C.danger, padding: "4px 8px" }}>🗑</button>
+                </div>
+              ))}
+            </div>
+          ))}
+          <button onClick={() => { setSettingsOpen(false); setAddingNew(true); setNewItemCat("김밥재료"); }} style={{ ...pb, width: "100%", marginTop: 8 }}>+ 새 품목 추가</button>
+        </Modal>
+      )}
+
+      {editingItem && (
+        <Modal onClose={() => setEditingItem(null)} title="✏️ 품목 수정">
+          <EditForm item={editingItem} onChange={setEditingItem} />
+          <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
+            <button onClick={() => setEditingItem(null)} style={{ ...sb, flex: 1 }}>취소</button>
+            <button onClick={() => saveEdit(editingItem)} style={{ ...pb, flex: 1 }}>저장</button>
+          </div>
+        </Modal>
+      )}
+
+      {addingNew && (
+        <Modal onClose={() => setAddingNew(false)} title="➕ 새 품목 추가">
+          <NewItemForm cat={newItemCat} onAdd={addItem} onCancel={() => setAddingNew(false)} />
+        </Modal>
+      )}
+
+      {historyOpen && (
+        <Modal onClose={() => setHistoryOpen(false)} title="📜 과거 발주 내역">
+          {!history.length ? (
+            <div style={{ textAlign: "center", padding: "30px 0", color: C.textSub }}>
+              <div style={{ fontSize: 36, marginBottom: 8 }}>📭</div>
+              <div style={{ fontSize: 14 }}>확정된 발주 내역이 없습니다</div>
+              <div style={{ fontSize: 12, marginTop: 4 }}>발주서에서 "확정+복사"를 누르면 저장됩니다</div>
+            </div>
+          ) : (
+            <div style={{ maxHeight: "60vh", overflowY: "auto" }}>
+              {history.map((h, i) => (
+                <div key={i} style={{ background: C.inputBg, borderRadius: 10, padding: 14, marginBottom: 10, border: `1px solid ${C.border}` }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
+                    <span style={{ fontSize: 14, fontWeight: 700, color: C.primary }}>{h.dateStr}</span>
+                    <span style={{ fontSize: 12, color: C.textSub }}>{h.items.length}개</span>
+                  </div>
+                  <div style={{ fontSize: 13, lineHeight: 1.6, color: C.text }}>
+                    {h.items.map((it, j) => <div key={j}>{it.name} {it.qty}</div>)}
+                  </div>
+                  <button onClick={() => doCopy(h.text)} style={{ marginTop: 8, padding: "6px 12px", background: C.card, border: `1px solid ${C.border}`, borderRadius: 8, fontSize: 12, cursor: "pointer", color: C.primary, fontWeight: 600 }}>📋 복사</button>
+                </div>
+              ))}
+            </div>
+          )}
+        </Modal>
+      )}
+
+      {copied && <div style={{ position: "fixed", top: "40%", left: "50%", transform: "translate(-50%,-50%)", background: "rgba(0,0,0,0.85)", color: "#fff", padding: "16px 32px", borderRadius: 14, fontSize: 16, fontWeight: 700, zIndex: 1000, animation: "fadeIn 0.2s" }}>✅ 복사 완료!</div>}
+    </div>
+  );
+}
+
+function Modal({ onClose, title, children }) {
+  return (
+    <div style={{ position: "fixed", inset: 0, zIndex: 200, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
+      <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.4)" }} />
+      <div style={{ position: "relative", background: C.card, borderRadius: "20px 20px 0 0", padding: "24px 20px 32px", maxHeight: "80vh", overflowY: "auto", animation: "slideUp 0.25s ease-out" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+          <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>{title}</h2>
+          <button onClick={onClose} style={{ background: "none", border: "none", fontSize: 22, cursor: "pointer", color: C.textSub, padding: "4px 8px" }}>✕</button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function EditForm({ item, onChange }) {
+  const s = (k, v) => onChange({ ...item, [k]: v });
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <Field label="물품명" value={item.name} onChange={(v)=>s("name",v)} />
+      <Field label="카테고리" value={item.cat} onChange={(v)=>s("cat",v)} type="select" options={["김밥재료","사이드재료","음료재료","공산품"]} />
+      <Field label="단위" value={item.unit} onChange={(v)=>s("unit",v)} />
+      <Field label="최소구비수량" value={item.min} onChange={(v)=>s("min",parseFloat(v)||0)} type="number" />
+      <Field label="저장위치" value={item.loc} onChange={(v)=>s("loc",v)} />
+    </div>
+  );
+}
+
+function NewItemForm({ cat, onAdd, onCancel }) {
+  const [f, setF] = useState({ name: "", cat, unit: "봉지", min: 1, loc: "" });
+  const s = (k, v) => setF((p) => ({ ...p, [k]: v }));
+  const ok = f.name.trim() && f.unit.trim();
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <Field label="물품명" value={f.name} onChange={(v)=>s("name",v)} placeholder="예: 김밥김" />
+      <Field label="카테고리" value={f.cat} onChange={(v)=>s("cat",v)} type="select" options={["김밥재료","사이드재료","음료재료","공산품"]} />
+      <Field label="단위" value={f.unit} onChange={(v)=>s("unit",v)} placeholder="봉지, 팩, 박스" />
+      <Field label="최소구비수량" value={f.min} onChange={(v)=>s("min",parseFloat(v)||0)} type="number" />
+      <Field label="저장위치" value={f.loc} onChange={(v)=>s("loc",v)} placeholder="냉장1, 냉동2" />
+      <div style={{ display: "flex", gap: 10, marginTop: 4 }}>
+        <button onClick={onCancel} style={{ ...sb, flex: 1 }}>취소</button>
+        <button onClick={()=>ok&&onAdd(f)} disabled={!ok} style={{ ...pb, flex: 1, opacity: ok?1:0.5 }}>추가</button>
+      </div>
+    </div>
+  );
+}
+
+function Field({ label, value, onChange, type="text", placeholder, options }) {
+  return (
+    <div>
+      <label style={{ fontSize: 12, fontWeight: 600, color: C.textSub, display: "block", marginBottom: 4 }}>{label}</label>
+      {type === "select" ? (
+        <select value={value} onChange={(e)=>onChange(e.target.value)} style={fs}>{options.map((o)=><option key={o} value={o}>{o}</option>)}</select>
+      ) : (
+        <input type={type} value={value} onChange={(e)=>onChange(e.target.value)} placeholder={placeholder} style={fs} />
+      )}
+    </div>
+  );
+}
+
+const bi={width:38,height:38,borderRadius:10,border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center",fontSize:18};
+const linkBtn={fontSize:13,color:C.primaryMid,background:"none",border:"none",cursor:"pointer",fontWeight:700};
+const hr={display:"flex",alignItems:"center",padding:"8px 12px",background:C.primaryLight,borderRadius:"10px 10px 0 0",fontSize:12,color:C.primary,fontWeight:600,gap:4};
+const ir={display:"flex",alignItems:"center",padding:"10px 12px",background:C.card,borderBottom:`1px solid ${C.border}`,gap:4};
+const ni={width:48,padding:"6px 4px",borderRadius:8,border:`1.5px solid ${C.border}`,fontSize:14,textAlign:"center",background:C.inputBg,outline:"none",fontWeight:600,color:C.text};
+const fs={width:"100%",padding:"10px 12px",borderRadius:10,border:`1.5px solid ${C.border}`,fontSize:14,background:C.inputBg,outline:"none",boxSizing:"border-box",color:C.text};
+const pb={padding:"14px 20px",background:C.primary,color:"#fff",border:"none",borderRadius:12,fontSize:15,fontWeight:700,cursor:"pointer"};
+const sb={padding:"14px 20px",background:C.inputBg,color:C.text,border:`1.5px solid ${C.border}`,borderRadius:12,fontSize:15,fontWeight:600,cursor:"pointer"};
+const ab={width:28,height:20,border:`1px solid ${C.border}`,borderRadius:4,background:C.card,cursor:"pointer",fontSize:10,display:"flex",alignItems:"center",justifyContent:"center"};
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
